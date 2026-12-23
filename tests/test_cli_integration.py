@@ -8,7 +8,9 @@ These tests require either:
 Tests will be skipped if neither is available.
 """
 
+import re
 from pathlib import Path
+from xml.etree import ElementTree
 
 import pytest
 
@@ -63,6 +65,32 @@ class TestCLIIntegration:
         # Check netlist contains component references
         content = output.read_text()
         assert "R1" in content or "R2" in content
+
+    def test_round_trip_keeps_mirrored_project_symbol_connections(self, tmp_path):
+        """Component counts alone cannot detect swapped pins on a mirrored symbol."""
+        reference = (
+            Path(__file__).parent
+            / "reference_tests/reference_kicad_projects/resistor_divider/resistor_divider.kicad_sch"
+        )
+        source = reference.read_text().replace("Device:R", "ProjectLocal:R")
+        source = re.sub(
+            r'(\(lib_id "ProjectLocal:R"\)\s+\(at [^)]+\))', r"\1 (mirror x)", source, count=1
+        )
+        path = tmp_path / "divider.kicad_sch"
+        path.write_text(source)
+
+        def connections():
+            xml = export_netlist(path, format="kicadxml")
+            return {
+                (node.get("ref"), node.get("pin")): net.get("name")
+                for net in ElementTree.parse(xml).findall("./nets/net")
+                for node in net.findall("node")
+            }
+
+        before = connections()
+        assert before[("R1", "2")] == "+3.3V"
+        ksa.load_schematic(path).save()
+        assert connections() == before
 
     def test_bom_export_default(self, simple_schematic, tmp_path):
         """Test exporting BOM with default options."""

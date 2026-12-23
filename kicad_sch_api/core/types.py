@@ -225,6 +225,7 @@ class SchematicSymbol:
     instances: List["SymbolInstance"] = field(
         default_factory=list
     )  # FIX: Add instances field for hierarchical support
+    mirror: Optional[str] = None
 
     def __post_init__(self) -> None:
         # Generate UUID if not provided
