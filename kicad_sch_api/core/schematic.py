@@ -1665,8 +1665,13 @@ class Schematic:
         self._data["components"] = components_data
         logger.debug(f"   Synced {len(components_data)} components to _data")
 
-        # Populate lib_symbols with actual symbol definitions used by components
-        lib_symbols = {}
+        # An embedded definition may differ from the installed library or have no local copy.
+        used = {comp.lib_id for comp in self._components}
+        lib_symbols = {
+            lib_id: definition
+            for lib_id, definition in self._data.get("lib_symbols", {}).items()
+            if lib_id in used
+        }
         cache = get_symbol_cache()
 
         for comp in self._components:

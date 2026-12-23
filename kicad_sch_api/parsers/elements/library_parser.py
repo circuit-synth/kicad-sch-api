@@ -23,8 +23,11 @@ class LibraryParser(BaseElementParser):
 
     def _parse_lib_symbols(self, item: List[Any]) -> Dict[str, Any]:
         """Parse lib_symbols section."""
-        # Implementation for lib_symbols parsing
-        return {}
+        return {
+            symbol[1]: symbol
+            for symbol in item[1:]
+            if isinstance(symbol, list) and len(symbol) > 1 and str(symbol[0]) == "symbol"
+        }
 
     # Conversion methods from internal format to S-expression
 
